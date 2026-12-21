@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<title>오늘의 투두</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="투두">
+<meta name="theme-color" content="#eef6ff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 28S2 19 2 10a7 7 0 0 1 14-3 7 7 0 0 1 14 3c0 9-14 18-14 18z' fill='%23ffb8cf'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef6ff;--card:#fff;--pk:#7fb5f5;--pk2:#d6e8fc;--tx:#2a3f5a;--mut:#7a94b0;box-sizing:border-box}
+@media(prefers-color-scheme:dark){:root{--bg:#1a2433;--card:#243246;--pk:#7fb5f5;--pk2:#34496a;--tx:#e8f2ff;--mut:#a5bdd8}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:'Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:480px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px 120px}
+h1{font-size:24px;margin:8px 0 2px;display:flex;align-items:center;gap:8px}h1 svg{flex:none}
+h2{font-size:17px;margin:20px 0 8px}
+.sub{color:var(--mut);font-size:14px;margin-bottom:14px}
+.card{background:var(--card);border-radius:18px;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 8px rgba(127,181,245,.25);display:flex;align-items:center;gap:10px;min-height:52px}
+.card.done .t{text-decoration:line-through;color:var(--mut)}
+.t{flex:1;word-break:break-all;font-size:17px}
+.m{font-size:12px;color:var(--mut);background:var(--pk2);border-radius:10px;padding:3px 8px;white-space:nowrap}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}
+input[type=checkbox]{width:26px;height:26px;accent-color:var(--pk);flex:none}
+input,select{font:inherit;font-size:16px;color:var(--tx);background:var(--card);border:2px solid var(--pk2);border-radius:12px;padding:10px 12px;min-width:0;min-height:44px}
+button{font:inherit;font-size:16px;border:0;border-radius:14px;padding:12px 16px;min-height:44px;background:var(--pk);color:#fff;cursor:pointer}
+button.ghost{background:var(--pk2);color:var(--tx)}
+button.block{width:100%;margin-bottom:10px}
+.row{display:flex;gap:8px;margin-bottom:8px}.row input:first-child{flex:1}.row input[type=number]{width:76px}.row select{width:92px}
+.empty{text-align:center;color:var(--mut);padding:26px 0}
+.del{background:none;color:var(--mut);padding:8px 10px;min-height:44px}
+.slot{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px}
+.slot b{width:50px;font-size:15px;color:var(--mut);padding-top:10px;flex:none}
+.chips{flex:1;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{background:var(--pk2);border-radius:12px;padding:7px 11px;font-size:14px}
+.chip.d{text-decoration:line-through;opacity:.6}
+.chip[data-id]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.chip.lp{outline:2px dashed var(--pk);opacity:.5}
+.ghost-chip{position:fixed;z-index:20;pointer-events:none;background:var(--pk);color:#fff;border-radius:12px;padding:8px 12px;font-size:14px;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.slot.over{outline:2px dashed var(--pk);border-radius:14px;background:var(--pk2)}
+.rg{color:var(--mut);font-size:12px;margin-right:6px}
+.mask.arm{pointer-events:none}
+.chip a{margin-left:8px;color:var(--mut);cursor:pointer;padding:4px}
+.slot select{max-width:130px;padding:6px 8px;min-height:40px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);display:flex;gap:6px;justify-content:center;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -2px 10px rgba(127,181,245,.3)}
+nav button{flex:1;max-width:110px;padding:10px 4px;font-size:14px;background:var(--pk2);color:var(--tx)}nav button.on{background:var(--pk);color:#fff}
+.mask{position:fixed;inset:0;background:rgba(30,50,80,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:9}
+.box{background:var(--card);border-radius:20px;padding:20px;max-width:340px;width:100%}
+.box p{margin:0 0 14px;line-height:1.5}
+</style></head><body><main id="app"></main>
+<nav><button data-v="today">🏠 오늘</button><button data-v="make">🎀 만들기</button><button data-v="table">⏰ 시간표</button><button data-v="backup">💾 백업</button></nav>
+<div id="modal"></div>
+<script>
+const KEY='todo_cute_v1_data';
+const $=s=>document.querySelector(s);
+const iso=d=>{const o=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return o.toISOString().slice(0,10)};
+const today=()=>iso(new Date());
+const PC=['#ffa3b8','#ffe39a','#a9e5c3'],PL=['🔴 높음','🟡 보통','🟢 낮음'];
+const HEART='<svg viewBox="0 0 32 30" width="28" height="26" aria-hidden="true"><path d="M16 28S2 19 2 10a7 7 0 0 1 14-3 7 7 0 0 1 14 3c0 9-14 18-14 18z" fill="#ffb8cf"/></svg>';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=m=>m>=60?Math.floor(m/60)+'시간'+(m%60?' '+m%60+'분':''):m+'분';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let S={tasks:[],plan:{},range:{}},view='today',draft=[{title:'',min:'',p:1}],draftDate=today();
+
+function norm(o){
+ const r={tasks:[],plan:{},range:{}};
+ if(o&&Array.isArray(o.tasks))r.tasks=o.tasks.filter(t=>t&&typeof t.id==='string'&&typeof t.title==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t.date)).map(t=>({id:t.id,date:t.date,title:t.title,min:t.min===undefined||t.min===null?'':String(t.min),p:[0,1,2].includes(t.p)?t.p:1,done:!!t.done}));
+ if(o&&o.plan&&typeof o.plan==='object')for(const d in o.plan){const day=o.plan[d];if(!day||typeof day!=='object')continue;r.plan[d]={};for(const k in day){const v=day[k];const a=Array.isArray(v)?v:(v?[v]:[]);r.plan[d][k]=a.filter(x=>typeof x==='string')}}
+ if(o&&o.range&&typeof o.range==='object')for(const d in o.range){const day=o.range[d];if(!day||typeof day!=='object')continue;r.range[d]={};for(const k in day){const v=day[k];if(Array.isArray(v)&&v.length===2&&Number.isInteger(v[0])&&Number.isInteger(v[1])&&v[0]>=0&&v[1]<=60&&v[1]>v[0])r.range[d][k]=[v[0],v[1]]}}
+ return r}
+function load(){try{const r=localStorage.getItem(KEY);if(r)S=norm(JSON.parse(r))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+load();
+
+const f2=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const rgTxt=(rg,k,id)=>{const r=rg[k+'|'+id];return r?`<span class="rg">${f2(+k*60+r[0])}~${f2(+k*60+r[1])}</span>`:''};
+const ordIds=(plan,k,rg)=>(plan[k]||[]).slice().sort((x,y)=>(rg[k+'|'+x]||[99])[0]-(rg[k+'|'+y]||[99])[0]);
+function render(){
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+ const a=$('#app'),td=today(),list=S.tasks.filter(t=>t.date===td).sort((x,y)=>x.p-y.p);
+ const plan=S.plan[td]||{},rg=S.range[td]||{};
+ if(view==='today'){
+  const left=list.filter(t=>!t.done).reduce((s,t)=>s+(+t.min||0),0),dn=list.filter(t=>t.done).length;
+  let h=`<h1>${HEART}오늘 할 일</h1><div class="sub">${td} · ${dn}/${list.length} 완료${left?' · 남은 예상 '+fmt(left):''}</div>`;
+  h+=list.length?list.map(t=>`<div class="card ${t.done?'done':''}"><input type="checkbox" ${t.done?'checked':''} onchange="tog('${t.id}')"><span class="dot" style="background:${PC[t.p]}"></span><span class="t">${esc(t.title)}</span>${t.min?`<span class="m">⏱ ${fmt(+t.min)}</span>`:''}<button class="del" onclick="rm('${t.id}')">✕</button></div>`).join(''):'<div class="empty">🎀<br>오늘 할 일이 없어요!<br>아래 만들기에서 추가해 보세요</div>';
+  if(list.some(t=>t.done))h+='<button class="ghost block" onclick="clr()">✔ 완료한 것 지우기</button>';
+  const ks=Object.keys(plan).sort().filter(k=>(plan[k]||[]).some(id=>list.find(t=>t.id===id)));
+  h+='<h2>⏰ 오늘 시간표</h2><div class="sub" style="margin:-4px 0 8px">칩을 꾹 누르면 몇 분부터 몇 분까지 할지 정할 수 있어요</div>';
+  h+=ks.length?ks.map(k=>`<div class="card"><b style="width:50px;color:var(--mut)">${k}:00</b><div class="chips">${ordIds(plan,k,rg).map(id=>{const t=list.find(x=>x.id===id);return t?`<span class="chip ${t.done?'d':''}" data-id="${id}" data-k="${k}" data-t="${esc(t.title)}">${rgTxt(rg,k,id)}${esc(t.title)}</span>`:''}).join('')}</div></div>`).join(''):'<div class="empty" style="padding:8px 0">시간표에서 계획을 세우면 여기에 보여요</div>';
+  a.innerHTML=h;
+ }else if(view==='make'){
+  a.innerHTML=`<h1>🎀 할 일 만들기</h1><div class="sub">날짜를 정하고 그날 할 일을 적어요</div>
+  <div class="row"><input type="date" id="dd" value="${draftDate}" onchange="draftDate=this.value"></div>`+
+  draft.map((d,i)=>`<div class="row"><input placeholder="할 일" value="${esc(d.title)}" oninput="draft[${i}].title=this.value"><input type="number" inputmode="numeric" min="0" placeholder="분" value="${d.min}" oninput="draft[${i}].min=this.value"><select onchange="draft[${i}].p=+this.value">${PL.map((l,j)=>`<option value="${j}" ${(d.p??1)===j?'selected':''}>${l}</option>`).join('')}</select></div>`).join('')+
+  `<div class="row"><button class="ghost" style="flex:1" onclick="draft.push({title:'',min:'',p:1});render()">＋ 항목 추가</button><button style="flex:1" onclick="saveDraft()">💾 저장</button></div>
+  <div class="sub" style="margin-top:18px">저장된 날짜: ${[...new Set(S.tasks.map(t=>t.date))].sort().map(d=>d.slice(5)).join(', ')||'없음'}</div>`;
+ }else if(view==='table'){
+  const sel=(S.plan[td]=S.plan[td]||{});let h='';
+  for(let i=6;i<=23;i++){const k=String(i).padStart(2,'0'),cur=sel[k]||[];
+   h+=`<div class="slot" data-k="${k}"><b>${k}:00</b><div class="chips">${cur.map(id=>{const t=list.find(x=>x.id===id);return t?`<span class="chip" data-id="${id}" data-k="${k}" data-t="${esc(t.title)}">${rgTxt(rg,k,id)}${esc(t.title)}<a onclick="delSlot('${k}','${id}')">✕</a></span>`:''}).join('')}<select onchange="addSlot('${k}',this.value)"><option value="">＋ 추가</option>${list.filter(t=>!cur.includes(t.id)).map(t=>`<option value="${t.id}">${esc(t.title)}${t.min?' ('+t.min+'분)':''}</option>`).join('')}</select></div></div>`}
+  a.innerHTML=`<h1>⏰ 오늘 시간표</h1><div class="sub">${td} · 시간마다 할 일을 골라요 · 꾹 눌러 끌면 옮길 수 있어요</div>${list.length?h:'<div class="empty">먼저 오늘 할 일을 만들어 주세요 🐱</div>'}`;
+ }else{
+  a.innerHTML=`<h1>💾 백업</h1><div class="sub">할 일 ${S.tasks.length}개가 이 기기의 브라우저에 저장돼 있어요</div>
+  <button class="block" onclick="exportData()">⬇ 백업 파일 저장 (JSON)</button>
+  <button class="ghost block" onclick="$('#file').click()">⬆ 백업 파일 불러오기</button>
+  <input type="file" id="file" accept=".json,application/json" hidden onchange="pickFile(this)">
+  <div class="sub" style="margin-top:14px;line-height:1.5">브라우저 데이터를 지우거나 폰을 바꾸면 기록이 사라질 수 있어요. 가끔 백업 파일을 저장해 두세요.</div>`;
+ }
+}
+function tog(id){const t=S.tasks.find(x=>x.id===id);t.done=!t.done;save();render()}
+function rm(id){S.tasks=S.tasks.filter(x=>x.id!==id);save();render()}
+function clr(){S.tasks=S.tasks.filter(t=>!(t.date===today()&&t.done));save();render()}
+function saveDraft(){
+ const items=draft.filter(d=>d.title.trim());if(!items.length||!draftDate)return;
+ items.forEach(d=>S.tasks.push({id:uid(),date:draftDate,title:d.title.trim(),min:d.min,p:d.p??1,done:false}));
+ save();draft=[{title:'',min:'',p:1}];view='today';render()}
+function addSlot(k,v){if(!v)return;const p=S.plan[today()];(p[k]=p[k]||[]).push(v);save();render()}
+function delSlot(k,v){const td=today(),p=S.plan[td];p[k]=(p[k]||[]).filter(x=>x!==v);if(S.range[td])delete S.range[td][k+'|'+v];save();render()}
+
+function exportData(){
+ const data={app:'todo_cute',version:1,exportedAt:new Date().toISOString(),tasks:S.tasks,plan:S.plan,range:S.range};
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+ const u=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=u;a.download='todo-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(u),2000)}
+let pending=null;
+function pickFile(inp){
+ const f=inp.files&&inp.files[0];if(!f)return;
+ const r=new FileReader();
+ r.onload=()=>{
+  let o;try{o=JSON.parse(r.result)}catch(e){o=null}
+  if(!o||typeof o!=='object'||!Array.isArray(o.tasks)){alert('올바른 백업 파일이 아니에요.\n이 앱에서 저장한 JSON 파일을 선택해 주세요.');inp.value='';return}
+  pending=norm(o);inp.value='';
+  $('#modal').innerHTML=`<div class="mask"><div class="box"><p>할 일 ${pending.tasks.length}개를 찾았어요.<br>어떻게 불러올까요?</p><button class="block" onclick="doImport('merge')">합치기 (중복 제외)</button><button class="ghost block" onclick="doImport('replace')">전체 덮어쓰기</button><button class="ghost block" onclick="closeModal()">취소</button></div></div>`};
+ r.onerror=()=>alert('파일을 읽지 못했어요.');
+ r.readAsText(f)}
+function closeModal(){$('#modal').innerHTML='';pending=null}
+function doImport(mode){
+ if(!pending)return;
+ if(mode==='replace'){
+  if(!confirm('현재 저장된 모든 데이터가 사라지고 백업 파일 내용으로 바뀌어요.\n계속할까요?'))return;
+  S=pending;
+ }else{
+  const map={},key=t=>t.date+'|'+t.title+'|'+t.min;
+  const byId=new Set(S.tasks.map(t=>t.id)),byKey={};S.tasks.forEach(t=>byKey[key(t)]=t.id);
+  let added=0;
+  pending.tasks.forEach(t=>{
+   if(byId.has(t.id)){map[t.id]=t.id;return}
+   if(byKey[key(t)]){map[t.id]=byKey[key(t)];return}
+   S.tasks.push(t);byId.add(t.id);byKey[key(t)]=t.id;map[t.id]=t.id;added++});
+  for(const d in pending.plan){const day=S.plan[d]=S.plan[d]||{};for(const k in pending.plan[d]){const cur=day[k]=day[k]||[];pending.plan[d][k].forEach(id=>{const m=map[id];if(m&&!cur.includes(m))cur.push(m)})}}
+  for(const d in pending.range){const day=S.range[d]=S.range[d]||{};for(const key in pending.range[d]){const [k,id]=key.split('|'),m=map[id];if(m&&!day[k+'|'+m])day[k+'|'+m]=pending.range[d][key]}}
+  alert('새로 추가된 할 일: '+added+'개');
+ }
+ save();closeModal();view='today';render()}
+
+// ===== 꾹 누르기: 시간표 탭=옮기기, 오늘 탭=분 설정 =====
+let G=null;
+const pt=e=>{const p=(e.touches&&e.touches[0])||(e.changedTouches&&e.changedTouches[0])||e;return{x:p.clientX,y:p.clientY}};
+function gStart(e){
+ if(e.type==='mousedown'&&e.button!==0)return;
+ if(e.target.closest('a')||document.querySelector('.mask'))return;
+ const c=e.target.closest('.chip[data-id]');if(!c)return;
+ const p=pt(e);
+ G={c,id:c.dataset.id,k:c.dataset.k,x:p.x,y:p.y,lx:p.x,ly:p.y,drag:false};
+ G.timer=setTimeout(gLong,400)}
+function gLong(){
+ if(!G)return;
+ if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}
+ if(view==='today'){const g=G;G=null;openRange(g.k,g.id);return}
+ if(view!=='table')return;
+ G.drag=true;G.c.classList.add('lp');
+ const gh=document.createElement('div');gh.className='ghost-chip';gh.textContent=G.c.dataset.t;document.body.appendChild(gh);G.ghost=gh;place(gh,G.lx,G.ly);
+ G.sc=setInterval(()=>{if(!G)return;if(G.ly<90)scrollBy(0,-12);else if(G.ly>innerHeight-140)scrollBy(0,12)},30)}
+function place(g,x,y){g.style.left=(x-20)+'px';g.style.top=(y-56)+'px'}
+function gMove(e){
+ if(!G)return;
+ const p=pt(e);G.lx=p.x;G.ly=p.y;
+ if(!G.drag){if(Math.hypot(p.x-G.x,p.y-G.y)>10){clearTimeout(G.timer);G=null}return}
+ if(e.cancelable)e.preventDefault();
+ place(G.ghost,p.x,p.y);
+ document.querySelectorAll('.slot.over').forEach(x=>x.classList.remove('over'));
+ const el=document.elementFromPoint(p.x,p.y),s=el&&el.closest('.slot[data-k]');if(s)s.classList.add('over')}
+function gEnd(){
+ if(!G)return;
+ clearTimeout(G.timer);clearInterval(G.sc);
+ const g=G;G=null;
+ if(!g.drag)return;
+ g.ghost&&g.ghost.remove();g.c.classList.remove('lp');
+ document.querySelectorAll('.slot.over').forEach(x=>x.classList.remove('over'));
+ const el=document.elementFromPoint(g.lx,g.ly),slot=el&&el.closest('.slot[data-k]');
+ if(!slot)return;
+ const bc=el.closest('.chip[data-id]');
+ moveTo(g.id,g.k,slot.dataset.k,bc&&bc.dataset.id!==g.id?bc.dataset.id:null)}
+function moveTo(id,k,k2,beforeId){
+ const td=today(),p=S.plan[td]=S.plan[td]||{},rg=S.range[td]=S.range[td]||{};
+ const ins=(arr)=>{const i=beforeId?arr.indexOf(beforeId):-1;if(i<0)arr.push(id);else arr.splice(i,0,id);return arr};
+ if(k2===k){p[k]=ins((p[k]||[]).filter(x=>x!==id))}
+ else{p[k]=(p[k]||[]).filter(x=>x!==id);p[k2]=ins((p[k2]||[]).filter(x=>x!==id));
+  const o=k+'|'+id;if(rg[o]){rg[k2+'|'+id]=rg[o];delete rg[o]}}
+ save();render()}
+function openRange(k,id){
+ const t=S.tasks.find(x=>x.id===id);if(!t)return;
+ const r=(S.range[today()]||{})[k+'|'+id]||[];
+ $('#modal').innerHTML=`<div class="mask arm"><div class="box"><p><b>${esc(t.title)}</b><br>${k}시 안에서 몇 분부터 몇 분까지 할까요?</p><div class="row"><input type="number" id="ra" inputmode="numeric" min="0" max="59" placeholder="시작 분" value="${r[0]??''}" style="flex:1"><input type="number" id="rb" inputmode="numeric" min="1" max="60" placeholder="끝 분" value="${r[1]??''}" style="flex:1"></div><button class="block" onclick="saveRange('${k}','${id}')">저장</button><button class="ghost block" onclick="clearRange('${k}','${id}')">시간 지우기</button><button class="ghost block" onclick="closeModal()">취소</button></div></div>`;
+ setTimeout(()=>{const m=document.querySelector('.mask');if(m)m.classList.remove('arm')},450)}
+function saveRange(k,id){
+ const a=parseInt($('#ra').value,10),b=parseInt($('#rb').value,10);
+ if(isNaN(a)||isNaN(b)||a<0||a>59||b<1||b>60||b<=a){alert('시작은 0~59분, 끝은 1~60분으로 적고, 끝이 시작보다 커야 해요.');return}
+ const td=today(),rg=S.range[td]=S.range[td]||{};rg[k+'|'+id]=[a,b];save();closeModal();render()}
+function clearRange(k,id){const rg=S.range[today()];if(rg)delete rg[k+'|'+id];save();closeModal();render()}
+document.addEventListener('touchstart',gStart,{passive:true});
+document.addEventListener('touchmove',gMove,{passive:false});
+document.addEventListener('touchend',gEnd);document.addEventListener('touchcancel',gEnd);
+document.addEventListener('mousedown',gStart);document.addEventListener('mousemove',gMove);document.addEventListener('mouseup',gEnd);
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.chip[data-id]'))e.preventDefault()});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});
+// 아이폰 홈 화면 아이콘 (하트)
+try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle='#eef6ff';x.fillRect(0,0,180,180);x.translate(19,28);x.scale(4.5,4.5);x.fillStyle='#ffb8cf';x.fill(new Path2D('M16 28S2 19 2 10a7 7 0 0 1 14-3 7 7 0 0 1 14 3c0 9-14 18-14 18z'));
+ const l=document.createElement('link');l.rel='apple-touch-icon';l.href=c.toDataURL('image/png');document.head.appendChild(l)}catch(e){}
+render();
+</script></body></html>
